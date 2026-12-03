@@ -186,7 +186,7 @@ describe("runStore", () => {
     const badInput = {
       ...input,
       config: { ...input.config, requestCount: 1 },
-    } as RaceRunInput;
+    };
     const result = await apiPersistRun(mockSdk as never, badInput);
     expect(result.kind).toBe("Error");
     expect(runStore.list()).toHaveLength(0);

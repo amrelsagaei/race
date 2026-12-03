@@ -11,7 +11,7 @@ import { useRaceConfig } from "./useRaceConfig";
 
 defineOptions({ name: "RaceConfigForm" });
 
-const props = defineProps<{
+const { baseRequest, http2Enabled } = defineProps<{
   baseRequest: RaceBaseRequest;
   http2Enabled: boolean;
 }>();
@@ -33,13 +33,13 @@ const {
   totalRequests,
   isLarge,
   buildConfig,
-} = useRaceConfig(() => props.http2Enabled);
+} = useRaceConfig(() => http2Enabled);
 
 const {
   host: editorHost,
   read: readRequest,
   edited: requestEdited,
-} = useBaseRequestEditor(props.baseRequest.raw);
+} = useBaseRequestEditor(baseRequest.raw);
 
 const steps: Array<"settings" | "request" | "script"> = [
   "settings",
@@ -67,8 +67,6 @@ function goPrev(): void {
   }
 }
 
-const segmentBorder = { root: { style: "border-color: var(--p-surface-700)" } };
-
 function onRun(): void {
   const config = buildConfig();
   if (config === undefined) {
@@ -87,8 +85,7 @@ function onRun(): void {
       option-label="label"
       option-value="value"
       :allow-empty="false"
-      class="w-full"
-      :pt="segmentBorder"
+      class="w-full [&>*]:flex-1"
     />
 
     <SettingsPane
@@ -107,10 +104,10 @@ function onRun(): void {
 
     <div v-show="tab === 'request'" class="flex flex-col gap-1">
       <div class="flex items-baseline justify-between gap-3">
-        <label class="text-sm text-surface-300">
+        <label class="text-caption text-fg-default">
           Edit the request that will be fired.
         </label>
-        <small v-if="requestEdited" class="text-yellow-500">
+        <small v-if="requestEdited" class="text-fg-warn">
           <i class="fas fa-triangle-exclamation" />
           Content-Length is not recalculated. Fix it here, or call
           fixContentLength in the Transform tab.
@@ -118,7 +115,7 @@ function onRun(): void {
       </div>
       <div
         ref="editorHost"
-        class="h-80 border border-surface-700 rounded overflow-hidden [&>*]:h-full"
+        class="h-80 border border-line-subtle rounded overflow-hidden [&>*]:h-full"
       />
     </div>
 
@@ -128,7 +125,7 @@ function onRun(): void {
       <Button
         v-if="stepIndex > 0"
         label="Back"
-        severity="secondary"
+        severity="contrast"
         outlined
         @click="goPrev"
       />

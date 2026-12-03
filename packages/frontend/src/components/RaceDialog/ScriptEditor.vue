@@ -13,7 +13,7 @@ import { editorTheme } from "./editorTheme";
 
 defineOptions({ name: "RaceScriptEditor" });
 
-const props = defineProps<{ modelValue: string }>();
+const { modelValue } = defineProps<{ modelValue: string }>();
 const emit = defineEmits<{ "update:modelValue": [value: string] }>();
 
 const container = ref<HTMLDivElement>();
@@ -76,7 +76,7 @@ function createEditor(): void {
     ...editorTheme({ maxHeight: "260px", minContentHeight: "140px" }),
   ];
   view = new EditorView({
-    state: EditorState.create({ doc: props.modelValue, extensions }),
+    state: EditorState.create({ doc: modelValue, extensions }),
     parent: container.value,
   });
 }
@@ -87,7 +87,7 @@ onBeforeUnmount(() => {
 });
 
 watch(
-  () => props.modelValue,
+  () => modelValue,
   (value) => {
     if (view === undefined) {
       return;
@@ -105,6 +105,6 @@ watch(
 <template>
   <div
     ref="container"
-    class="border border-surface-700 rounded overflow-hidden"
+    class="border border-line-subtle rounded overflow-hidden"
   />
 </template>

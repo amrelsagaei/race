@@ -1,10 +1,8 @@
-import {
-  defaultHighlightStyle,
-  syntaxHighlighting,
-} from "@codemirror/language";
+import { syntaxHighlighting } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
-import { oneDark } from "@codemirror/theme-one-dark";
 import { EditorView } from "@codemirror/view";
+
+import { tokenHighlightStyle } from "./highlight";
 
 type Sizing = {
   height?: string;
@@ -13,7 +11,6 @@ type Sizing = {
 };
 
 export function editorTheme(sizing: Sizing): Extension[] {
-  const isDark = document.documentElement.getAttribute("data-mode") === "dark";
   return [
     EditorView.theme({
       "&": {
@@ -34,6 +31,6 @@ export function editorTheme(sizing: Sizing): Extension[] {
       },
       ".cm-gutters": { backgroundColor: "transparent", border: "none" },
     }),
-    isDark ? oneDark : syntaxHighlighting(defaultHighlightStyle),
+    syntaxHighlighting(tokenHighlightStyle),
   ];
 }

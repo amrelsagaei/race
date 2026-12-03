@@ -8,9 +8,10 @@ import type { FrontendSDK } from "@/types";
 
 defineOptions({ name: "RaceResultEditors" });
 
-const editorSurface = { "--c-bg-subtle": "hsl(var(--c-surface-900))" };
+// eslint-disable-next-line design/no-legacy-token -- Caido's embedded editors read this variable for their background
+const editorSurface = { "--c-bg-subtle": "var(--color-surface-page)" };
 
-const props = defineProps<{
+const { sdk, requestRaw, responseRaw } = defineProps<{
   sdk: FrontendSDK;
   requestRaw: string;
   responseRaw: string;
@@ -35,25 +36,25 @@ function setContent(view: EditorView | undefined, content: string): void {
 
 onMounted(() => {
   if (requestHost.value !== undefined) {
-    const editor = props.sdk.ui.httpRequestEditor();
+    const editor = sdk.ui.httpRequestEditor();
     requestHost.value.appendChild(editor.getElement());
     requestView = editor.getEditorView();
-    setContent(requestView, props.requestRaw);
+    setContent(requestView, requestRaw);
   }
   if (responseHost.value !== undefined) {
-    const editor = props.sdk.ui.httpResponseEditor();
+    const editor = sdk.ui.httpResponseEditor();
     responseHost.value.appendChild(editor.getElement());
     responseView = editor.getEditorView();
-    setContent(responseView, props.responseRaw);
+    setContent(responseView, responseRaw);
   }
 });
 
 watch(
-  () => props.requestRaw,
+  () => requestRaw,
   (value) => setContent(requestView, value),
 );
 watch(
-  () => props.responseRaw,
+  () => responseRaw,
   (value) => setContent(responseView, value),
 );
 
@@ -76,7 +77,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Splitter class="h-full min-h-0 !border-0" :style="editorSurface">
+  <Splitter
+    class="h-full min-h-0 border-0! [&_[data-pc-section=gutter]]:bg-surface-page!"
+    :style="editorSurface"
+  >
     <SplitterPanel :size="50" :min-size="20" class="min-h-0 overflow-hidden">
       <div
         ref="requestHost"
