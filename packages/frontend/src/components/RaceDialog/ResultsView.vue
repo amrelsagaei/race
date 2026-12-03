@@ -11,7 +11,7 @@ import { statusCodeSummary, timingRange } from "@/utils/format";
 
 defineOptions({ name: "RaceResultsView" });
 
-const props = defineProps<{
+const { sdk, rows, summary, error, running } = defineProps<{
   sdk: FrontendSDK;
   rows: ResultRow[];
   summary: RaceRunSummary | undefined;
@@ -21,15 +21,15 @@ const props = defineProps<{
 const emit = defineEmits<{ stop: []; again: []; history: [] }>();
 
 const responded = computed(
-  () => props.rows.filter((row) => row.status !== undefined).length,
+  () => rows.filter((row) => row.status !== undefined).length,
 );
-const total = computed(() => props.rows.length);
+const total = computed(() => rows.length);
 const percent = computed(() =>
   total.value === 0 ? 0 : Math.round((responded.value / total.value) * 100),
 );
 
 const outcome = computed(() => {
-  switch (props.summary?.status) {
+  switch (summary?.status) {
     case "cancelled":
       return "Cancelled";
     case "partial":
@@ -41,15 +41,15 @@ const outcome = computed(() => {
   }
 });
 const outcomeClass = computed(() => {
-  switch (props.summary?.status) {
+  switch (summary?.status) {
     case "completed":
-      return "text-success-300";
+      return "text-fg-success";
     case "cancelled":
-      return "text-surface-300";
+      return "text-fg-default";
     case "failed":
-      return "text-red-400";
+      return "text-fg-danger";
     default:
-      return "text-yellow-400";
+      return "text-fg-warn";
   }
 });
 </script>
@@ -59,35 +59,37 @@ const outcomeClass = computed(() => {
     <div class="flex items-center gap-3 flex-shrink-0">
       <span
         v-if="running"
-        class="flex items-center gap-2 text-sm text-surface-200"
+        class="flex items-center gap-2 text-caption text-fg-strong"
       >
         Running the burst
+        <!-- eslint-disable design/no-inline-style -- staggers the three dots; Tailwind has no animation-delay scale -->
         <span class="flex items-center gap-1">
-          <span class="h-1 w-1 animate-pulse rounded-full bg-surface-300" />
+          <span class="h-1 w-1 animate-pulse rounded-full bg-fill-neutral" />
           <span
-            class="h-1 w-1 animate-pulse rounded-full bg-surface-300"
+            class="h-1 w-1 animate-pulse rounded-full bg-fill-neutral"
             style="animation-delay: 200ms"
           />
           <span
-            class="h-1 w-1 animate-pulse rounded-full bg-surface-300"
+            class="h-1 w-1 animate-pulse rounded-full bg-fill-neutral"
             style="animation-delay: 400ms"
           />
         </span>
+        <!-- eslint-enable design/no-inline-style -->
       </span>
-      <span v-else-if="error !== undefined" class="text-sm text-red-400">
+      <span v-else-if="error !== undefined" class="text-caption text-fg-danger">
         {{ error }}
       </span>
-      <span v-else :class="['text-sm', outcomeClass]">
+      <span v-else :class="['text-caption', outcomeClass]">
         {{ outcome }}
       </span>
       <span
         v-if="!running && summary !== undefined && summary.completedCount > 0"
-        class="text-xs text-surface-400"
+        class="text-caption text-fg-muted"
       >
         {{ statusCodeSummary(summary.codeCounts) }} |
         {{ timingRange(summary.minMs, summary.maxMs) }}
       </span>
-      <span class="ml-auto font-mono text-xs text-surface-400">
+      <span class="ml-auto font-mono text-caption text-fg-muted">
         {{ responded }}/{{ total }} responded
       </span>
     </div>
@@ -96,15 +98,14 @@ const outcomeClass = computed(() => {
       v-if="running"
       :value="percent"
       :show-value="false"
-      style="height: 4px"
-      class="flex-shrink-0"
+      class="h-1 flex-shrink-0"
     />
 
     <div class="flex-1 min-h-0">
       <ResultsTable :sdk="sdk" :rows="rows" :running="running" />
     </div>
 
-    <div class="flex justify-end gap-2 pt-2 flex-shrink-0">
+    <div class="flex justify-end gap-2 flex-shrink-0">
       <Button
         v-if="running"
         label="Stop"
@@ -115,7 +116,7 @@ const outcomeClass = computed(() => {
       <template v-else>
         <Button
           label="Open in history"
-          severity="secondary"
+          severity="contrast"
           outlined
           @click="emit('history')"
         />

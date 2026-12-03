@@ -3,7 +3,7 @@ import { ref } from "vue";
 
 defineOptions({ name: "RaceFieldHint" });
 
-defineProps<{ text: string }>();
+const { text } = defineProps<{ text: string }>();
 
 const open = ref(false);
 </script>
@@ -11,7 +11,7 @@ const open = ref(false);
 <template>
   <span class="relative inline-flex items-center">
     <i
-      class="fas fa-circle-info cursor-help text-surface-500 hover:text-surface-300"
+      class="fas fa-circle-info cursor-help text-fg-subtle hover:text-fg-default"
       tabindex="0"
       @mouseenter="open = true"
       @mouseleave="open = false"
@@ -20,7 +20,7 @@ const open = ref(false);
     />
     <span
       v-if="open"
-      class="absolute left-4 top-5 z-50 w-64 rounded border border-surface-700 bg-surface-900 p-2 text-xs font-normal normal-case leading-snug text-surface-200 shadow-lg"
+      class="absolute left-4 top-5 z-floating w-64 rounded border border-line-subtle bg-surface-raised p-2 text-caption font-regular normal-case text-fg-strong shadow-lg"
     >
       {{ text }}
     </span>

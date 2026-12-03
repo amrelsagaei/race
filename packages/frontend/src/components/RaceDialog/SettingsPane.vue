@@ -22,7 +22,7 @@ const HINTS = {
   label: "An optional name to help you recognise this run in the history.",
 };
 
-defineProps<{
+const { strategyOptions, strategyNote, totalRequests, isLarge } = defineProps<{
   strategyOptions: Array<{
     label: string;
     value: StrategyEnum;
@@ -88,7 +88,7 @@ const numberFields = [
       >
         <label
           :for="field.id"
-          class="flex items-center gap-1.5 text-sm text-surface-300"
+          class="flex items-center gap-1.5 text-caption text-fg-default"
         >
           {{ field.text }}
           <FieldHint :text="field.hint" />
@@ -105,13 +105,13 @@ const numberFields = [
       </div>
     </div>
 
-    <small v-if="isLarge" class="text-yellow-500">
+    <small v-if="isLarge" class="text-fg-warn">
       This will fire and store {{ totalRequests.toLocaleString() }} requests.
       Large runs use more disk in the project history.
     </small>
 
     <div class="flex flex-col gap-2">
-      <label class="flex items-center gap-1.5 text-sm text-surface-300">
+      <label class="flex items-center gap-1.5 text-caption text-fg-default">
         Strategy
         <FieldHint :text="HINTS.strategy" />
       </label>
@@ -125,11 +125,11 @@ const numberFields = [
           :allow-empty="false"
           :pt="{
             root: {
-              style: 'width: fit-content; border-color: var(--p-surface-700)',
+              style: 'width: fit-content',
             },
           }"
         />
-        <small v-if="strategyNote !== undefined" class="text-surface-400">
+        <small v-if="strategyNote !== undefined" class="text-fg-muted">
           {{ strategyNote }}
         </small>
       </div>
@@ -138,7 +138,7 @@ const numberFields = [
     <div class="flex flex-col gap-1">
       <label
         for="race-label"
-        class="flex items-center gap-1.5 text-sm text-surface-300"
+        class="flex items-center gap-1.5 text-caption text-fg-default"
       >
         Label (optional)
         <FieldHint :text="HINTS.label" />

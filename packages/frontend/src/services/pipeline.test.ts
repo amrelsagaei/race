@@ -2,7 +2,7 @@ import { ok } from "shared";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { baseRequest } from "./__tests__/fixtures";
-import { pipelineSettingsCandidates } from "./constants";
+import { pipelineSettings } from "./constants";
 import type { BurstParams } from "./types";
 
 import type { FrontendSDK } from "@/types";
@@ -41,47 +41,38 @@ const params: BurstParams = {
   shouldAbort: () => false,
 };
 
-const createReplayPipelineHttpOneSession = vi.fn();
+const createReplayPipelineHttpSession = vi.fn();
 const startReplayTask = vi.fn();
 const deleteReplaySessions = vi.fn();
 const cancelTask = vi.fn();
 
 const sdk = {
   graphql: {
-    createReplayPipelineHttpOneSession,
+    createReplayPipelineHttpSession,
     startReplayTask,
     deleteReplaySessions,
     cancelTask,
   },
 } as unknown as FrontendSDK;
 
-describe("pipelineSettingsCandidates", () => {
-  it("offers the current pipeline strategy input before the legacy enum", () => {
-    expect(pipelineSettingsCandidates("LastByteSynchronization")).toEqual([
-      {
-        strategy: {
-          lastByteSynchronization: { failureBehavior: "ABORT_ON_PARTIAL" },
+describe("pipelineSettings", () => {
+  it("builds the Caido 0.60 strategy input for each strategy", () => {
+    expect(pipelineSettings("LastByteSynchronization")).toEqual({
+      strategy: {
+        lastByteSynchronization: { failureBehavior: "ABORT_ON_PARTIAL" },
+      },
+    });
+    expect(pipelineSettings("Sequential")).toEqual({
+      strategy: { sequential: { abortOnFailure: false } },
+    });
+    expect(pipelineSettings("SinglePacketAttack")).toEqual({
+      strategy: {
+        singlePacketAttack: {
+          convertToHttp2: true,
+          failureBehavior: "ABORT_ON_PARTIAL",
         },
       },
-      { strategy: "LAST_BYTE_SYNCHRONIZATION" },
-    ]);
-    expect(pipelineSettingsCandidates("Sequential")).toEqual([
-      { strategy: { sequential: { abortOnFailure: false } } },
-      { strategy: "SEQUENTIAL" },
-    ]);
-  });
-
-  it("offers no legacy fallback for a strategy older Caido never had", () => {
-    expect(pipelineSettingsCandidates("SinglePacketAttack")).toEqual([
-      {
-        strategy: {
-          singlePacketAttack: {
-            convertToHttp2: true,
-            failureBehavior: "ABORT_ON_PARTIAL",
-          },
-        },
-      },
-    ]);
+    });
   });
 });
 
@@ -106,7 +97,7 @@ describe("runBurst", () => {
         task: {
           id: "task_1",
           replayEntry: {
-            __typename: "ReplayEntryHttpOnePipeline",
+            __typename: "ReplayEntryHttpPipeline",
             id: "entry_1",
             httpEntries: [{}, {}],
           },
@@ -119,19 +110,17 @@ describe("runBurst", () => {
     cancelTask.mockResolvedValue({ cancelTask: { cancelledId: "task_1" } });
   });
 
-  it("falls back to the legacy strategy shape when the current one is rejected", async () => {
-    createReplayPipelineHttpOneSession
-      .mockResolvedValueOnce(undefined)
-      .mockResolvedValueOnce({
-        createReplayPipelineHttpOneSession: { session: { id: "session_1" } },
-      });
+  it("creates the session with the strategy settings and starts it", async () => {
+    createReplayPipelineHttpSession.mockResolvedValue({
+      createReplayPipelineHttpSession: { session: { id: "session_1" } },
+    });
 
     const result = await runBurst(sdk, params);
 
     expect(result.kind).toBe("Ok");
-    expect(createReplayPipelineHttpOneSession).toHaveBeenCalledTimes(2);
+    expect(createReplayPipelineHttpSession).toHaveBeenCalledTimes(1);
     expect(
-      createReplayPipelineHttpOneSession.mock.calls[0]?.[0].input.settings,
+      createReplayPipelineHttpSession.mock.calls[0]?.[0].input.settings,
     ).toEqual({
       strategy: {
         lastByteSynchronization: { failureBehavior: "ABORT_ON_PARTIAL" },
@@ -140,9 +129,26 @@ describe("runBurst", () => {
     expect(startReplayTask).toHaveBeenCalledWith({ sessionId: "session_1" });
   });
 
+  it("includes Caido's error code when the session is rejected", async () => {
+    createReplayPipelineHttpSession.mockResolvedValue({
+      createReplayPipelineHttpSession: {
+        session: undefined,
+        error: { code: "PERMISSION_DENIED" },
+      },
+    });
+
+    const result = await runBurst(sdk, params);
+
+    expect(result).toEqual({
+      kind: "Error",
+      error:
+        "Caido rejected the pipeline request. Update Race, or Caido, so both speak the same pipeline schema. (PERMISSION_DENIED)",
+    });
+  });
+
   it("cancels the running task when the burst is interrupted", async () => {
-    createReplayPipelineHttpOneSession.mockResolvedValue({
-      createReplayPipelineHttpOneSession: { session: { id: "session_1" } },
+    createReplayPipelineHttpSession.mockResolvedValue({
+      createReplayPipelineHttpSession: { session: { id: "session_1" } },
     });
     pollUntilComplete.mockResolvedValue({
       entries: [],
@@ -158,8 +164,8 @@ describe("runBurst", () => {
   });
 
   it("leaves a finished task alone", async () => {
-    createReplayPipelineHttpOneSession.mockResolvedValue({
-      createReplayPipelineHttpOneSession: { session: { id: "session_1" } },
+    createReplayPipelineHttpSession.mockResolvedValue({
+      createReplayPipelineHttpSession: { session: { id: "session_1" } },
     });
 
     await runBurst(sdk, params);
@@ -169,7 +175,7 @@ describe("runBurst", () => {
   });
 
   it("reports a clear error instead of crashing when every shape is rejected", async () => {
-    createReplayPipelineHttpOneSession.mockResolvedValue(undefined);
+    createReplayPipelineHttpSession.mockResolvedValue(undefined);
 
     const result = await runBurst(sdk, params);
 

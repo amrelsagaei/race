@@ -34,29 +34,29 @@ const { groupIndex, groupOptions, rows, confirmDelete } = useRunDetail(
     <PageHeader>
       <div class="flex items-center gap-3 p-4">
         <div class="flex flex-col min-w-0">
-          <span class="text-base font-medium text-surface-100">
+          <span class="text-body font-medium text-fg-strong">
             {{ summary.label ?? summary.target.host }}
           </span>
-          <span class="truncate text-xs text-surface-400">
+          <span class="truncate text-caption text-fg-muted">
             {{ strategyLabel(summary.strategy) }} | {{ summary.requestCount }} x
             {{ summary.groupCount }} |
             {{ statusCodeSummary(summary.codeCounts) }} |
             {{ timingRange(summary.minMs, summary.maxMs) }}
           </span>
         </div>
-        <span
-          :class="[
-            'ml-auto flex-shrink-0 rounded px-2 py-0.5 text-xs',
-            statusClass(summary.status),
-          ]"
-        >
-          {{ runStatusLabel(summary.status) }}
-        </span>
-        <div class="flex items-center gap-2">
+        <div class="ml-auto flex items-center gap-2">
+          <span
+            :class="[
+              'flex-shrink-0 self-stretch flex items-center rounded px-2 text-caption',
+              statusClass(summary.status),
+            ]"
+          >
+            {{ runStatusLabel(summary.status) }}
+          </span>
           <Button
             icon="fas fa-arrow-left"
             label="Back"
-            severity="secondary"
+            severity="contrast"
             outlined
             size="small"
             @click="emit('back')"
@@ -84,7 +84,6 @@ const { groupIndex, groupOptions, rows, confirmDelete } = useRunDetail(
           :pt="{
             root: {
               class: 'flex-wrap',
-              style: 'border-color: var(--p-surface-700)',
             },
           }"
         />

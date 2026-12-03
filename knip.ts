@@ -9,6 +9,7 @@ const config: RawConfigurationOrFn = {
         "vitest.config.ts",
         "scripts/check-file-length.mjs",
       ],
+      ignoreDependencies: ["tailwindcss"],
     },
     "packages/shared": {
       entry: ["src/index.ts"],
@@ -27,7 +28,7 @@ const config: RawConfigurationOrFn = {
         "src/vite-env.d.ts",
       ],
       project: ["src/**/*.{ts,tsx,vue}"],
-      ignoreDependencies: ["shared"],
+      ignoreDependencies: ["shared", "@caido/tokens"],
     },
   },
 };

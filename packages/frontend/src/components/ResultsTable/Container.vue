@@ -13,7 +13,11 @@ import { formatSentAt } from "@/utils/format";
 
 defineOptions({ name: "RaceResultsTable" });
 
-const props = defineProps<{
+const {
+  sdk,
+  rows,
+  running = false,
+} = defineProps<{
   sdk: FrontendSDK;
   rows: ResultRow[];
   running?: boolean;
@@ -21,7 +25,7 @@ const props = defineProps<{
 
 const selected = ref<ResultRow>();
 watch(
-  () => props.rows,
+  () => rows,
   (rows) => {
     const current = selected.value;
     const match =
@@ -33,27 +37,29 @@ watch(
   { immediate: true },
 );
 
+function selectRow(row: ResultRow | undefined): void {
+  const empty =
+    row?.requestRaw === "" && row.responseRaw === "" && row.error === undefined;
+  if (!empty) selected.value = row;
+}
+
 type BodyRowOptions = { context?: { selected?: boolean; index?: number } };
 
-const HOVER = "hover:bg-surface-300/20 dark:hover:bg-surface-700/50";
-const SKELETON = "block h-3 animate-pulse rounded bg-surface-600/40";
+const HOVER = "hover:bg-surface-hover";
+const SKELETON = "block h-3 animate-pulse rounded bg-surface-hover";
 
 function isPending(row: ResultRow): boolean {
   return (
-    props.running === true &&
-    row.status === undefined &&
-    row.error === undefined
+    running === true && row.status === undefined && row.error === undefined
   );
 }
 
 function rowClass(context: BodyRowOptions["context"]): string {
   if (context?.selected === true) {
-    return `cursor-pointer ${HOVER} !bg-black/30`;
+    return `cursor-pointer ${HOVER} bg-surface-selected!`;
   }
   const stripe =
-    (context?.index ?? 0) % 2 === 0
-      ? "bg-surface-0 dark:bg-surface-800"
-      : "bg-surface-50 dark:bg-surface-900";
+    (context?.index ?? 0) % 2 === 0 ? "bg-surface-raised" : "bg-surface-subtle";
   return `cursor-pointer ${HOVER} ${stripe}`;
 }
 
@@ -64,58 +70,66 @@ const tablePt = {
 
 function statusCodeClass(code: number | undefined): string {
   if (code === undefined) {
-    return "text-surface-400";
+    return "text-fg-muted";
   }
   if (code < 300) {
-    return "text-success-400";
+    return "text-fg-success";
   }
   if (code < 400) {
-    return "text-blue-400";
+    return "text-fg-info";
   }
   if (code < 500) {
-    return "text-yellow-400";
+    return "text-fg-warn";
   }
-  return "text-red-400";
+  return "text-fg-danger";
 }
 </script>
 
 <template>
-  <Splitter layout="vertical" class="h-full min-h-0 !border-0">
+  <Splitter
+    layout="vertical"
+    class="h-full min-h-0 border-0! [&>[data-pc-section=gutter]]:bg-surface-page!"
+  >
     <SplitterPanel :size="42" :min-size="15" class="min-h-0 overflow-hidden">
       <div class="h-full min-h-0 overflow-auto">
         <DataTable
-          v-model:selection="selected"
+          :selection="selected"
           :value="rows"
           selection-mode="single"
           data-key="index"
           size="small"
+          class="[&_th]:border-t-0!"
           :pt="tablePt"
+          @update:selection="selectRow"
         >
-          <Column field="index" header="#" style="width: 4rem" />
-          <Column header="Method" style="width: 6rem">
+          <Column field="index" header="#" class="w-16" />
+          <Column header="Method" class="w-24">
             <template #body="{ data }">
-              <span class="font-mono text-xs">{{ data.method }}</span>
+              <span class="font-mono text-caption">{{ data.method }}</span>
             </template>
           </Column>
           <Column header="Path">
             <template #body="{ data }">
-              <span class="block truncate font-mono text-xs" :title="data.path">
+              <span
+                class="block truncate font-mono text-caption"
+                :title="data.path"
+              >
                 {{ data.path }}
               </span>
             </template>
           </Column>
-          <Column header="Sent at" style="width: 9rem">
+          <Column header="Sent at" class="w-36">
             <template #body="{ data }">
-              <span class="font-mono text-xs text-surface-400">
+              <span class="font-mono text-caption text-fg-muted">
                 {{ formatSentAt(data.sentAt) }}
               </span>
             </template>
           </Column>
-          <Column header="Status" style="width: 5rem">
+          <Column header="Status" class="w-20">
             <template #body="{ data }">
               <span
                 v-if="data.status === undefined && data.error !== undefined"
-                class="font-mono text-xs text-red-400"
+                class="font-mono text-caption text-fg-danger"
                 :title="data.error"
               >
                 N/A
@@ -123,24 +137,27 @@ function statusCodeClass(code: number | undefined): string {
               <span v-else-if="isPending(data)" :class="SKELETON" class="w-8" />
               <span
                 v-else
-                :class="['font-mono text-xs', statusCodeClass(data.status)]"
+                :class="[
+                  'font-mono text-caption',
+                  statusCodeClass(data.status),
+                ]"
               >
                 {{ data.status }}
               </span>
             </template>
           </Column>
-          <Column header="Length" style="width: 6rem">
+          <Column header="Length" class="w-24">
             <template #body="{ data }">
               <span v-if="isPending(data)" :class="SKELETON" class="w-10" />
-              <span v-else class="font-mono text-xs text-surface-400">
+              <span v-else class="font-mono text-caption text-fg-muted">
                 {{ data.length ?? "" }}
               </span>
             </template>
           </Column>
-          <Column header="Time" style="width: 6rem">
+          <Column header="Time" class="w-24">
             <template #body="{ data }">
               <span v-if="isPending(data)" :class="SKELETON" class="w-12" />
-              <span v-else class="font-mono text-xs text-surface-400">
+              <span v-else class="font-mono text-caption text-fg-muted">
                 {{
                   data.time !== undefined ? Math.round(data.time) + " ms" : ""
                 }}
@@ -153,10 +170,10 @@ function statusCodeClass(code: number | undefined): string {
     <SplitterPanel :size="58" :min-size="20" class="min-h-0 overflow-hidden">
       <div
         v-if="selected === undefined"
-        class="flex h-full flex-col items-center justify-center gap-2 text-surface-500"
+        class="flex h-full flex-col items-center justify-center gap-2 text-fg-subtle"
       >
-        <i class="fas fa-hand-pointer text-2xl" />
-        <span class="text-sm">{{
+        <i class="fas fa-hand-pointer text-title" />
+        <span class="text-caption">{{
           rows.length === 0 && running === true
             ? "Waiting for the first response"
             : "No request selected"
@@ -165,7 +182,7 @@ function statusCodeClass(code: number | undefined): string {
       <div v-else class="flex h-full min-h-0 flex-col">
         <div
           v-if="selected.error !== undefined"
-          class="flex-shrink-0 bg-red-500/10 px-3 py-1 font-mono text-xs text-red-400"
+          class="flex-shrink-0 bg-surface-danger px-3 py-1 font-mono text-caption text-fg-danger"
         >
           {{ selected.error }}
         </div>

@@ -64,16 +64,16 @@ export function runStatusLabel(status: RunStatus): string {
 export function statusClass(status: RunStatus): string {
   switch (status) {
     case "completed":
-      return "bg-success-500/20 text-success-300";
+      return "bg-surface-success text-fg-success";
     case "running":
-      return "bg-blue-500/20 text-blue-300";
+      return "bg-surface-info text-fg-info";
     case "failed":
-      return "bg-red-500/20 text-red-300";
+      return "bg-surface-danger text-fg-danger";
     case "partial":
-      return "bg-yellow-500/20 text-yellow-300";
+      return "bg-surface-warn text-fg-warn";
     case "cancelled":
-      return "bg-surface-600/40 text-surface-300";
+      return "bg-surface-subtle text-fg-muted";
     default:
-      return "bg-surface-600/40 text-surface-300";
+      return "bg-surface-subtle text-fg-muted";
   }
 }

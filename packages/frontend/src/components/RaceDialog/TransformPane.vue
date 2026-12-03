@@ -28,8 +28,8 @@ function onToggle(value: boolean): void {
   <div class="flex flex-col gap-3">
     <div class="flex items-center justify-between">
       <div>
-        <label class="text-sm text-surface-200">Enable transform</label>
-        <p class="text-xs text-surface-400">
+        <label class="text-caption text-fg-strong">Enable transform</label>
+        <p class="text-caption text-fg-muted">
           Applied to each request before it is sent
         </p>
       </div>
@@ -37,20 +37,20 @@ function onToggle(value: boolean): void {
     </div>
 
     <ScriptEditor v-model="model" />
-    <p class="text-xs text-surface-400">
+    <p class="text-caption text-fg-muted">
       Return the raw request string for this index. Build it with
       forge(input.raw). Runs in a sandboxed worker.
     </p>
-    <details class="text-xs">
-      <summary class="cursor-pointer text-surface-400 hover:text-surface-300">
+    <details class="text-caption">
+      <summary class="cursor-pointer text-fg-muted hover:text-fg-default">
         Variables and helpers
       </summary>
       <div
-        class="mt-2 flex select-text flex-col gap-1 rounded bg-surface-800 p-3"
+        class="mt-2 flex select-text flex-col gap-1 rounded bg-surface-subtle p-3"
       >
         <div v-for="entry in TRANSFORM_REFERENCE" :key="entry.name">
-          <code class="font-mono text-primary-400">{{ entry.name }}</code>
-          <span class="text-surface-300">: {{ entry.description }}</span>
+          <code class="font-mono text-fg-primary">{{ entry.name }}</code>
+          <span class="text-fg-default">: {{ entry.description }}</span>
         </div>
       </div>
     </details>
