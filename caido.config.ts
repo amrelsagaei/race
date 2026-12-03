@@ -11,7 +11,7 @@ export default defineConfig({
   name: "Race",
   description:
     "Fire synchronized request bursts to catch HTTP race conditions.",
-  version: "0.2.1",
+  version: "0.3.0",
   author: {
     name: "Amr Elsagaei",
     email: "info@amrelsagaei.com",
