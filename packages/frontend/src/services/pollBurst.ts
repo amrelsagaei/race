@@ -37,7 +37,7 @@ export async function pollUntilComplete(
     if (
       entry !== null &&
       entry !== undefined &&
-      entry.__typename === "ReplayEntryHttpOnePipeline"
+      entry.__typename === "ReplayEntryHttpPipeline"
     ) {
       pipelineError = entry.error ?? undefined;
       entries = entry.httpEntries.map((httpEntry) => {

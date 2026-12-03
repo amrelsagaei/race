@@ -1,7 +1,7 @@
 import { err, ok, type Result, type StrategyEnum } from "shared";
 
 import {
-  pipelineSettingsCandidates,
+  pipelineSettings,
   SESSION_CLEANUP_ATTEMPTS,
   SESSION_CLEANUP_RETRY_MS,
 } from "./constants";
@@ -18,41 +18,31 @@ const NO_SINGLE_PACKET =
 
 type StartedBurst = { entryId: string; taskId: string };
 
-type SessionInput = Parameters<
-  FrontendSDK["graphql"]["createReplayPipelineHttpOneSession"]
->[0]["input"];
-
 export async function createSession(
   sdk: FrontendSDK,
   strategy: StrategyEnum,
   collectionId: string | undefined,
   requestSources: RequestSource[],
 ): Promise<Result<string>> {
-  for (const settings of pipelineSettingsCandidates(strategy)) {
-    const sessionId = await trySession(sdk, {
-      collectionId,
-      requestSources,
-      settings,
-    });
-    if (sessionId !== undefined) {
-      return ok(sessionId);
-    }
-  }
-  return err(strategy === "SinglePacketAttack" ? NO_SINGLE_PACKET : NO_SESSION);
-}
-
-async function trySession(
-  sdk: FrontendSDK,
-  input: SessionInput,
-): Promise<string | undefined> {
+  const rejected =
+    strategy === "SinglePacketAttack" ? NO_SINGLE_PACKET : NO_SESSION;
   try {
-    const created = await sdk.graphql.createReplayPipelineHttpOneSession({
-      input,
+    const created = await sdk.graphql.createReplayPipelineHttpSession({
+      input: {
+        collectionId,
+        requestSources,
+        settings: pipelineSettings(strategy),
+      },
     });
-    const session = created?.createReplayPipelineHttpOneSession.session;
-    return session === null || session === undefined ? undefined : session.id;
-  } catch {
-    return undefined;
+    const payload = created?.createReplayPipelineHttpSession;
+    if (payload?.session !== null && payload?.session !== undefined) {
+      return ok(payload.session.id);
+    }
+    const code = payload?.error?.code;
+    return err(code === undefined ? rejected : `${rejected} (${code})`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return err(`${rejected} (${message})`);
   }
 }
 
@@ -77,7 +67,7 @@ export async function startBurst(
   if (
     entry === null ||
     entry === undefined ||
-    entry.__typename !== "ReplayEntryHttpOnePipeline"
+    entry.__typename !== "ReplayEntryHttpPipeline"
   ) {
     return err("The pipeline task did not return an HTTP pipeline entry");
   }
